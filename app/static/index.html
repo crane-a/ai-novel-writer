@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小说写作框架</title>
+<style>
+:root{
+  --bg:#12141a; --panel:#1a1d26; --panel2:#20242f; --line:#2c3140;
+  --fg:#e6e9f0; --dim:#8b93a7; --accent:#6c8cff; --accent2:#4a6cf7;
+  --user:#2a3550; --bot:#22262f; --ok:#4ade80; --warn:#fbbf24; --err:#f87171;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; background:var(--bg); color:var(--fg); font-size:14px; overflow:hidden}
+button{font-family:inherit; cursor:pointer}
+input,textarea,select{font-family:inherit; font-size:13px; color:var(--fg); background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:7px 9px; outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical; line-height:1.6}
+::-webkit-scrollbar{width:9px; height:9px}
+::-webkit-scrollbar-thumb{background:#333a4d; border-radius:5px}
+::-webkit-scrollbar-track{background:transparent}
+
+#app{display:flex; height:100vh}
+/* ---------- 左栏 ---------- */
+#left{width:230px; min-width:230px; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column}
+.brand{padding:14px 15px 10px; font-weight:700; font-size:15px; letter-spacing:1px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px}
+.brand .logo{color:var(--accent)}
+.side-sec{padding:10px 10px 4px; display:flex; align-items:center; justify-content:space-between}
+.side-sec span{font-size:12px; color:var(--dim); letter-spacing:1px}
+.icon-btn{background:none; border:1px solid var(--line); color:var(--dim); border-radius:5px; width:22px; height:22px; line-height:1; font-size:14px}
+.icon-btn:hover{color:var(--fg); border-color:var(--accent)}
+.list{overflow-y:auto; flex:1; padding:0 8px 8px}
+.item{padding:8px 10px; border-radius:7px; cursor:pointer; margin-bottom:3px; position:relative; color:#c3c9d8}
+.item:hover{background:var(--panel2)}
+.item.active{background:var(--user); color:#fff}
+.item .t{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13.5px}
+.item .m{font-size:11px; color:var(--dim); margin-top:2px}
+.item .del{position:absolute; right:6px; top:50%; transform:translateY(-50%); opacity:0; background:none; border:none; color:var(--dim); font-size:13px; padding:3px}
+.item:hover .del{opacity:1}
+.item .del:hover{color:var(--err)}
+.proj-item{display:flex; align-items:center; gap:7px}
+.proj-item .dot{width:7px; height:7px; border-radius:50%; background:var(--accent); flex:none}
+.left-foot{border-top:1px solid var(--line); padding:9px 12px; font-size:11.5px; color:var(--dim)}
+
+/* ---------- 中栏 ---------- */
+#center{flex:1; display:flex; flex-direction:column; min-width:0}
+#topbar{height:49px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; padding:0 16px; background:var(--panel)}
+#topbar .title{font-weight:600; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#topbar .spacer{flex:1}
+.seg{display:flex; border:1px solid var(--line); border-radius:7px; overflow:hidden}
+.seg button{background:none; border:none; color:var(--dim); padding:6px 13px; font-size:12.5px}
+.seg button.on{background:var(--accent2); color:#fff}
+select#provider{max-width:170px}
+.btn{background:var(--panel2); border:1px solid var(--line); color:var(--fg); border-radius:7px; padding:7px 13px; font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent2); border-color:var(--accent2); color:#fff}
+.btn.primary:hover{background:var(--accent)}
+.btn.sm{padding:4px 9px; font-size:12px}
+.btn.danger{color:var(--err)}
+
+#msgs{flex:1; overflow-y:auto; padding:22px 0 12px}
+.msg{max-width:820px; margin:0 auto 18px; padding:0 20px; display:flex; gap:11px}
+.avatar{width:30px; height:30px; border-radius:8px; flex:none; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700}
+.msg.user .avatar{background:#3b4b7a; color:#cfe0ff}
+.msg.bot .avatar{background:#2f6b4f; color:#c9f5dd}
+.bubble{background:var(--bot); border:1px solid var(--line); border-radius:10px; padding:11px 15px; line-height:1.75; min-width:0; flex:1; word-break:break-word}
+.msg.user .bubble{background:var(--user)}
+.bubble .who{font-size:11.5px; color:var(--dim); margin-bottom:5px}
+.bubble p{margin:6px 0}
+.bubble h1,.bubble h2,.bubble h3{margin:12px 0 6px; font-size:1.05em; color:#fff}
+.bubble ul,.bubble ol{margin:6px 0 6px 22px}
+.bubble li{margin:3px 0}
+.bubble blockquote{border-left:3px solid var(--accent); padding:2px 0 2px 12px; color:#b9c2d6; margin:8px 0; white-space:pre-wrap}
+.bubble pre{background:#14161d; border:1px solid var(--line); padding:10px; border-radius:7px; overflow-x:auto; margin:8px 0; white-space:pre-wrap}
+.bubble code{font-family:Consolas,monospace; font-size:13px; background:#14161d; padding:1px 5px; border-radius:4px}
+.bubble pre code{background:none; padding:0}
+.bubble em{color:#ffd9a0}
+.bubble strong{color:#fff}
+.bubble .caret{display:inline-block; width:7px; height:15px; background:var(--accent); animation:blink .9s infinite; vertical-align:-2px}
+@keyframes blink{50%{opacity:0}}
+.status{max-width:820px; margin:0 auto; padding:0 20px 4px 61px; font-size:12px; color:var(--warn); min-height:16px}
+.empty{max-width:820px; margin:60px auto; text-align:center; color:var(--dim); line-height:2; padding:0 20px}
+.empty b{color:var(--fg); font-size:17px}
+
+#composer{border-top:1px solid var(--line); background:var(--panel); padding:12px 16px 14px}
+.comp-inner{max-width:820px; margin:0 auto; position:relative}
+#input{width:100%; min-height:64px; max-height:220px; padding:11px 96px 11px 13px; background:var(--panel2); border-radius:10px}
+#send{position:absolute; right:9px; bottom:9px; padding:8px 18px}
+#send:disabled{opacity:.5; cursor:not-allowed}
+.hint{max-width:820px; margin:7px auto 0; font-size:11.5px; color:var(--dim); display:flex; justify-content:space-between}
+
+/* ---------- 右栏 ---------- */
+#right{width:340px; min-width:340px; background:var(--panel); border-left:1px solid var(--line); display:flex; flex-direction:column}
+.tabs{display:flex; border-bottom:1px solid var(--line)}
+.tabs button{flex:1; background:none; border:none; color:var(--dim); padding:12px 4px; font-size:13px; border-bottom:2px solid transparent}
+.tabs button.on{color:var(--fg); border-bottom-color:var(--accent); font-weight:600}
+.tab-body{flex:1; overflow-y:auto; padding:13px}
+.tab-pane{display:none}
+.tab-pane.on{display:block}
+.field{margin-bottom:11px}
+.field label{display:block; font-size:12px; color:var(--dim); margin-bottom:4px}
+.field input,.field textarea{width:100%}
+.section-title{font-size:12.5px; color:var(--accent); margin:15px 0 8px; font-weight:600; letter-spacing:.5px}
+.hintline{font-size:11.5px; color:var(--dim); line-height:1.6; background:var(--panel2); padding:8px 10px; border-radius:7px; margin-bottom:12px; border:1px solid var(--line)}
+
+.ent{border:1px solid var(--line); border-radius:8px; margin-bottom:8px; background:var(--panel2); overflow:hidden}
+.ent-h{display:flex; align-items:center; gap:7px; padding:8px 10px; cursor:pointer}
+.ent-h:hover{background:#262b38}
+.ent-h .badge{font-size:10.5px; padding:1.5px 6px; border-radius:4px; background:#333a52; color:#aeb9ff; flex:none}
+.ent-h .nm{font-weight:600; font-size:13.5px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ent-h .star{color:var(--warn); font-size:12px}
+.ent-h .x{background:none; border:none; color:var(--dim); font-size:14px; padding:2px 4px}
+.ent-h .x:hover{color:var(--err)}
+.ent-b{display:none; padding:4px 10px 10px; border-top:1px solid var(--line)}
+.ent.open .ent-b{display:block}
+.ent-b textarea{width:100%; min-height:56px; font-size:12.5px}
+.facts{margin-top:7px}
+.fact{font-size:12.3px; color:#b9c2d6; padding:4px 0 4px 10px; border-left:2px solid var(--line); margin-bottom:4px; position:relative; white-space:pre-wrap}
+.fact .fx{position:absolute; right:0; top:3px; background:none; border:none; color:var(--dim); font-size:12px; opacity:0}
+.fact:hover .fx{opacity:1}
+.fact .fx:hover{color:var(--err)}
+.row{display:flex; gap:7px; margin-top:8px}
+.row .btn{flex:1}
+.summary-box{width:100%; min-height:170px; font-size:12.5px}
+.stat{display:flex; gap:8px; margin-bottom:11px}
+.stat .card{flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:9px; text-align:center}
+.stat .card b{display:block; font-size:19px; color:var(--accent)}
+.stat .card span{font-size:11px; color:var(--dim)}
+
+/* toast / modal */
+#toast{position:fixed; top:16px; left:50%; transform:translateX(-50%); background:#2b3040; border:1px solid var(--line); color:var(--fg); padding:9px 18px; border-radius:8px; z-index:99; opacity:0; transition:.25s; pointer-events:none; max-width:70vw}
+#toast.show{opacity:1}
+#toast.err{border-color:var(--err); color:#ffb4b4}
+.modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:50; display:none; align-items:center; justify-content:center}
+.modal-bg.on{display:flex}
+.modal{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; width:440px; max-width:92vw}
+.modal h3{font-size:15px; margin-bottom:14px}
+.modal .row{margin-top:16px; justify-content:flex-end}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 左：项目与对话 -->
+  <aside id="left">
+    <div class="brand"><span class="logo">✍</span> 小说写作框架</div>
+    <div class="side-sec"><span>作品</span><button class="icon-btn" id="newProj" title="新建作品">＋</button></div>
+    <div id="projList" class="list" style="flex:0 0 auto; max-height:34%"></div>
+    <div class="side-sec"><span>对话</span><button class="icon-btn" id="newSess" title="新建对话">＋</button></div>
+    <div id="sessList" class="list"></div>
+    <div class="left-foot" id="footStat">记忆引擎就绪</div>
+  </aside>
+
+  <!-- 中：聊天 -->
+  <main id="center">
+    <div id="topbar">
+      <div class="title" id="projTitle">—</div>
+      <div class="spacer"></div>
+      <div class="seg" title="讨论模式：正常聊天 / 续写模式：只输出正文">
+        <button id="modeChat" class="on">💬 讨论</button>
+        <button id="modeWrite">📖 续写</button>
+      </div>
+      <select id="provider" title="模型服务"></select>
+      <button class="btn sm" id="exportBtn" title="导出为 Markdown">导出</button>
+    </div>
+    <div id="msgs"></div>
+    <div class="status" id="statusLine"></div>
+    <div id="composer">
+      <div class="comp-inner">
+        <textarea id="input" placeholder="和作者聊聊剧情、人物、设定，或直接让它续写…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button class="btn primary" id="send">发送</button>
+      </div>
+      <div class="hint">
+        <span>设定与人物会自动进入上下文；早期对话会自动压缩为摘要，不会遗忘。</span>
+        <span id="tokInfo"></span>
+      </div>
+    </div>
+  </main>
+
+  <!-- 右：设定 / 记忆 -->
+  <aside id="right">
+    <div class="tabs">
+      <button class="on" data-tab="settings">作品设定</button>
+      <button data-tab="memory">人物记忆</button>
+      <button data-tab="summary">记忆摘要</button>
+    </div>
+
+    <div class="tab-pane on" id="tab-settings">
+      <div class="hintline">这些内容会<b>永久写入每次请求的系统提示</b>，模型不会遗忘。</div>
+      <div class="field"><label>题材</label><input id="s_genre" placeholder="如：玄幻 / 都市悬疑 / 科幻"></div>
+      <div class="field"><label>文风</label><input id="s_style" placeholder="如：冷峻克制、短句、黑色幽默"></div>
+      <div class="field"><label>视角 / 人称</label><input id="s_pov" placeholder="如：第三人称限知，主角林晚"></div>
+      <div class="field"><label>世界观硬规则（不可违背）</label><textarea id="s_world" rows="4" placeholder="如：灵力不可逆；死亡无法复活；货币为灵晶…"></textarea></div>
+      <div class="field"><label>大纲与当前进度</label><textarea id="s_outline" rows="5" placeholder="故事主线、已写到哪、接下来的方向…"></textarea></div>
+      <div class="field"><label>其他要求</label><textarea id="s_extra" rows="3" placeholder="禁忌、字数、章节结构…"></textarea></div>
+      <button class="btn primary" id="saveSettings" style="width:100%">保存设定</button>
+    </div>
+
+    <div class="tab-pane" id="tab-memory">
+      <div class="stat">
+        <div class="card"><b id="stEnt">0</b><span>记忆实体</span></div>
+        <div class="card"><b id="stCore">0</b><span>核心设定</span></div>
+        <div class="card"><b id="stFacts">0</b><span>事实条数</span></div>
+      </div>
+      <div class="hintline">每轮对话自动抽取人物、地点、势力、规则与情节事实。<b>★核心</b> 实体每轮必定进入上下文；其余按语境自动检索。</div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn sm" id="addEnt">＋ 手动添加</button>
+        <button class="btn sm" id="runMaint">⚡ 立即整理记忆</button>
+      </div>
+      <div id="entList"></div>
+    </div>
+
+    <div class="tab-pane" id="tab-summary">
+      <div class="hintline">当对话超出上下文窗口，较早的消息会被<b>自动压缩</b>进这里，再随每次请求注入，实现无限长度的连续写作。</div>
+      <textarea id="summaryBox" class="summary-box" placeholder="（暂无摘要，聊过几轮后自动生成）"></textarea>
+      <div class="row">
+        <button class="btn sm primary" id="saveSummary">保存摘要</button>
+        <button class="btn sm" id="clearSummary">清空</button>
+      </div>
+      <div class="section-title">状态</div>
+      <div id="sumStat" style="font-size:12.5px; color:var(--dim); line-height:1.9"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="toast"></div>
+
+<div class="modal-bg" id="entModal">
+  <div class="modal">
+    <h3>手动添加记忆</h3>
+    <div class="field"><label>类型</label>
+      <select id="e_type" style="width:100%">
+        <option value="character">人物</option><option value="location">地点</option>
+        <option value="faction">势力</option><option value="item">物品</option>
+        <option value="rule">规则</option><option value="plot">情节</option>
+      </select>
+    </div>
+    <div class="field"><label>名称</label><input id="e_name" placeholder="如：林晚"></div>
+    <div class="field"><label>别名（逗号分隔）</label><input id="e_alias" placeholder="如：晚晚, 晚姐"></div>
+    <div class="field"><label>概述</label><input id="e_sum" placeholder="一句话定位这个实体"></div>
+    <div class="field"><label>事实（每行一条）</label><textarea id="e_facts" rows="4" placeholder="左眼失明，幼年火灾所致"></textarea></div>
+    <div class="field"><label><input type="checkbox" id="e_core" style="width:auto"> 核心（每轮必定注入上下文）</label></div>
+    <div class="row">
+      <button class="btn" id="entCancel">取消</button>
+      <button class="btn primary" id="entSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+const state = {
+  projects: [], pid: null, sid: null, entities: [], session: null,
+  mode: "chat", provider: "", streaming: false, sessions: [],
+};
+
+function toast(msg, isErr=false){
+  const t = $("#toast"); t.textContent = msg; t.className = isErr ? "show err" : "show";
+  clearTimeout(t._h); t._h = setTimeout(()=>t.className="", 2600);
+}
+async function api(path, method="GET", body){
+  const opt = {method, headers:{"Content-Type":"application/json"}};
+  if (body !== undefined) opt.body = JSON.stringify(body);
+  const r = await fetch(path, opt);
+  let data = null;
+  try { data = await r.json(); } catch(e){}
+  if (!r.ok) throw new Error((data && data.error) || ("请求失败 " + r.status));
+  return data;
+}
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* 轻量 Markdown 渲染 */
+function md(src){
+  const codeBlocks = [];
+  src = (src||"").replace(/```([\s\S]*?)```/g, (m,c)=>{
+    codeBlocks.push(c.replace(/^\w*\n/, ""));
+    return `\u0000CB${codeBlocks.length-1}\u0000`;
+  });
+  let h = esc(src);
+  h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  h = h.replace(/^\s*### (.*)$/gm, "<h3>$1</h3>")
+       .replace(/^\s*## (.*)$/gm, "<h2>$1</h2>")
+       .replace(/^\s*# (.*)$/gm, "<h1>$1</h1>");
+  h = h.replace(/^\s*&gt; (.*)$/gm, "<blockquote>$1</blockquote>");
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  h = h.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  // 列表
+  h = h.replace(/(?:^|\n)((?:[ \t]*[-*] .*(?:\n|$))+)/g, (m, list)=>{
+    const items = list.trim().split("\n").map(l=>`<li>${l.replace(/^[ \t]*[-*] /,"")}</li>`).join("");
+    return `\n<ul>${items}</ul>`;
+  });
+  h = h.replace(/(?:^|\n)((?:[ \t]*\d+\. .*(?:\n|$))+)/g, (m, list)=>{
+    const items = list.trim().split("\n").map(l=>`<li>${l.replace(/^[ \t]*\d+\. /,"")}</li>`).join("");
+    return `\n<ol>${items}</ol>`;
+  });
+  // 段落
+  h = h.split(/\n{2,}/).map(p=>{
+    p = p.trim();
+    if(!p) return "";
+    if(/^(<(h\d|ul|ol|blockquote|pre|li|div))/i.test(p)) return p;
+    return `<p>${p.replace(/\n/g,"<br>")}</p>`;
+  }).join("\n");
+  h = h.replace(/\u0000CB(\d+)\u0000/g, (m,i)=>`<pre><code>${esc(codeBlocks[+i])}</code></pre>`);
+  return h;
+}
+
+/* ---------------- 加载 ---------------- */
+async function loadState(){
+  const s = await api("/api/state");
+  state.projects = s.projects; state.provider = s.default_provider;
+  const sel = $("#provider"); sel.innerHTML = "";
+  for (const [name, p] of Object.entries(s.providers)){
+    const o = document.createElement("option");
+    o.value = name; o.textContent = (p.label || name) + (p.has_key ? "" : " ⚠");
+    sel.appendChild(o);
+  }
+  sel.value = state.provider;
+  renderProjects();
+  if (!state.pid && state.projects.length) await selectProject(state.projects[0].id);
+}
+
+function renderProjects(){
+  const el = $("#projList"); el.innerHTML = "";
+  for (const p of state.projects){
+    const d = document.createElement("div");
+    d.className = "item proj-item" + (p.id === state.pid ? " active" : "");
+    d.innerHTML = `<span class="dot"></span><div class="t" style="flex:1">${esc(p.name)}</div>
+      <button class="del" title="删除作品">✕</button>`;
+    d.onclick = e => { if(e.target.classList.contains("del")) return; selectProject(p.id); };
+    d.querySelector(".del").onclick = async e => {
+      e.stopPropagation();
+      if(!confirm(`删除作品「${p.name}」及其全部对话与记忆？此操作不可恢复。`)) return;
+      await api(`/api/projects/${p.id}`, "DELETE");
+      if (state.pid === p.id){ state.pid = null; state.sid = null; }
+      await loadState();
+      if(!state.pid && state.projects.length) await selectProject(state.projects[0].id);
+      else renderAll();
+    };
+    el.appendChild(d);
+  }
+}
+
+async function selectProject(pid){
+  state.pid = pid;
+  const data = await api(`/api/projects/${pid}`);
+  state.project = data.project; state.sessions = data.sessions; state.entities = data.entities;
+  renderProjects(); fillSettings();
+  const target = state.sessions.length ? state.sessions[0].id : null;
+  if (target) await selectSession(target);
+  else { await newSession(); }
+  renderAll();
+}
+
+async function newSession(){
+  const d = await api(`/api/projects/${state.pid}/sessions`, "POST", {title:"新对话"});
+  await loadSessions();
+  await selectSession(d.session.id);
+}
+async function loadSessions(){
+  const data = await api(`/api/projects/${state.pid}`);
+  state.sessions = data.sessions;
+  renderSessions();
+}
+async function selectSession(sid){
+  state.sid = sid;
+  const d = await api(`/api/projects/${state.pid}/sessions/${sid}`);
+  state.session = d.session; state.entities = d.entities;
+  renderSessions(); renderMsgs(); renderEntities(); renderSummaryStat();
+}
+
+function renderSessions(){
+  const el = $("#sessList"); el.innerHTML = "";
+  for (const s of state.sessions){
+    const d = document.createElement("div");
+    d.className = "item" + (s.id === state.sid ? " active" : "");
+    d.innerHTML = `<div class="t">${esc(s.title)}</div>
+      <div class="m">${new Date(s.updated_at*1000).toLocaleDateString()} · ${s.count} 条</div>
+      <button class="del" title="删除对话">✕</button>`;
+    d.onclick = e => { if(e.target.classList.contains("del")) return; selectSession(s.id); };
+    d.querySelector(".del").onclick = async e => {
+      e.stopPropagation();
+      if(!confirm("删除这个对话？")) return;
+      await api(`/api/projects/${state.pid}/sessions/${s.id}`, "DELETE");
+      if (state.sid === s.id){ state.sid = null; }
+      await loadSessions();
+      if(!state.sid && state.sessions.length) await selectSession(state.sessions[0].id);
+      else if(!state.sessions.length) await newSession();
+      else renderSessions();
+    };
+    el.appendChild(d);
+  }
+}
+
+/* ---------------- 消息 ---------------- */
+function msgNode(role, content){
+  const d = document.createElement("div");
+  d.className = "msg " + (role === "user" ? "user" : "bot");
+  d.innerHTML = `<div class="avatar">${role === "user" ? "我" : "AI"}</div>
+    <div class="bubble"><div class="who">${role === "user" ? "作者" : "创作引擎"}</div><div class="body"></div></div>`;
+  d.querySelector(".body").innerHTML = role === "user" ? esc(content).replace(/\n/g,"<br>") : md(content);
+  return d;
+}
+function renderMsgs(){
+  const box = $("#msgs"); box.innerHTML = "";
+  const msgs = (state.session && state.session.messages) || [];
+  if (!msgs.length){
+    box.innerHTML = `<div class="empty"><b>开始创作吧</b><br>
+      左侧切换「讨论 / 续写」模式；右侧填写作品设定、查看自动整理的人物记忆。<br>
+      聊得越久，记忆引擎积累的设定越丰富，且<b>不会因为上下文变长而遗忘</b>。</div>`;
+    return;
+  }
+  for (const m of msgs) box.appendChild(msgNode(m.role, m.content));
+  scrollBottom();
+}
+function scrollBottom(){ const b = $("#msgs"); b.scrollTop = b.scrollHeight; }
+
+async function send(){
+  if (state.streaming) return;
+  const text = $("#input").value.trim();
+  if (!text || !state.pid || !state.sid) return;
+  const provider = $("#provider").value;
+  state.provider = provider;
+
+  $("#input").value = "";
+  state.streaming = true;
+  $("#send").disabled = true; $("#send").textContent = "…";
+  $("#statusLine").textContent = "";
+
+  const box = $("#msgs");
+  if (!(state.session.messages||[]).length) box.innerHTML = "";
+  box.appendChild(msgNode("user", text));
+  const bot = msgNode("bot", "");
+  const body = bot.querySelector(".body");
+  body.innerHTML = '<span class="caret"></span>';
+  box.appendChild(bot); scrollBottom();
+
+  let acc = "";
+  try{
+    const resp = await fetch("/api/chat", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({pid:state.pid, sid:state.sid, text, provider, mode:state.mode})
+    });
+    if (!resp.ok || !resp.body){ throw new Error("请求失败 " + resp.status); }
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while(true){
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let idx;
+      while((idx = buf.indexOf("\n\n")) >= 0){
+        const chunk = buf.slice(0, idx); buf = buf.slice(idx+2);
+        const line = chunk.split("\n").find(l=>l.startsWith("data:"));
+        if(!line) continue;
+        let ev; try{ ev = JSON.parse(line.slice(5)); }catch(e){ continue; }
+        if (ev.type === "delta"){
+          acc += ev.text;
+          body.innerHTML = md(acc) + '<span class="caret"></span>';
+          scrollBottom();
+        } else if (ev.type === "status"){
+          $("#statusLine").textContent = ev.text || "";
+        } else if (ev.type === "error"){
+          throw new Error(ev.message);
+        } else if (ev.type === "done"){
+          state._meta = ev;
+        }
+      }
+    }
+    body.innerHTML = md(acc);
+    if (state._meta){
+      const m = state._meta;
+      const bits = [];
+      if (m.extract && (m.extract.created || m.extract.facts))
+        bits.push(`+${m.extract.created} 实体 / +${m.extract.facts} 事实`);
+      if (m.summary_len) bits.push(`摘要 ${m.summary_len} 字`);
+      $("#footStat").textContent = `记忆实体 ${m.entity_count} · ` + (bits.join(" · ") || "已同步");
+      state._meta = null;
+    }
+    $("#statusLine").textContent = "";
+    await loadSessions();
+    const cur = state.sessions.find(s=>s.id===state.sid);
+    if (cur) { state.session.title = cur.title; renderSessions(); }
+    // 刷新记忆面板
+    const d = await api(`/api/projects/${state.pid}/sessions/${state.sid}`);
+    state.entities = d.entities; state.session = d.session;
+    renderEntities(); renderSummaryStat();
+    $("#tokInfo").textContent = `上下文约 ${estimateTokens()} tokens`;
+  }catch(e){
+    body.innerHTML = md(acc || "");
+    if (!acc) bot.remove();
+    toast(e.message, true);
+    $("#statusLine").textContent = "";
+  }finally{
+    state.streaming = false;
+    $("#send").disabled = false; $("#send").textContent = "发送";
+    scrollBottom();
+  }
+}
+
+function estimateTokens(){
+  const s = state.session; if(!s) return 0;
+  let chars = (s.summary||"").length;
+  for (const e of state.entities) chars += 200;
+  const msgs = s.messages||[];
+  for (let i = Math.max(0, s.covered||0); i < msgs.length; i++) chars += msgs[i].content.length;
+  return Math.round(chars/1.6);
+}
+
+/* ---------------- 设定 ---------------- */
+function fillSettings(){
+  const s = (state.project && state.project.settings) || {};
+  $("#projTitle").textContent = (state.project && state.project.name) || "—";
+  $("#s_genre").value = s.genre||""; $("#s_style").value = s.style||""; $("#s_pov").value = s.pov||"";
+  $("#s_world").value = s.world_rules||""; $("#s_outline").value = s.outline||""; $("#s_extra").value = s.extra||"";
+}
+async function saveSettings(){
+  const body = {settings:{
+    genre:$("#s_genre").value, style:$("#s_style").value, pov:$("#s_pov").value,
+    world_rules:$("#s_world").value, outline:$("#s_outline").value, extra:$("#s_extra").value
+  }};
+  const d = await api(`/api/projects/${state.pid}`, "PUT", body);
+  state.project = d.project; toast("设定已保存，立即生效");
+}
+
+/* ---------------- 记忆实体 ---------------- */
+const TYPE_LABEL = {character:"人物", location:"地点", faction:"势力", item:"物品", rule:"规则", plot:"情节"};
+function renderEntities(){
+  const el = $("#entList"); el.innerHTML = "";
+  const ents = state.entities || [];
+  $("#stEnt").textContent = ents.length;
+  $("#stCore").textContent = ents.filter(e=>e.core).length;
+  $("#stFacts").textContent = ents.reduce((n,e)=>n+(e.facts||[]).length, 0);
+  if (!ents.length){ el.innerHTML = `<div class="hintline">暂无记忆。正常聊几轮后，引擎会自动抽取人物与设定。</div>`; return; }
+  const order = {character:0, faction:1, location:2, plot:3, item:4, rule:5};
+  const sorted = [...ents].sort((a,b)=>(b.core?1:0)-(a.core?1:0) || (order[a.type]??9)-(order[b.type]??9) || b.updated_at-a.updated_at);
+  for (const e of sorted){
+    const d = document.createElement("div");
+    d.className = "ent";
+    d.innerHTML = `
+      <div class="ent-h">
+        <span class="badge">${TYPE_LABEL[e.type]||e.type}</span>
+        <span class="nm">${esc(e.name)}</span>
+        ${e.core?'<span class="star" title="核心">★</span>':""}
+        <button class="x" title="删除">✕</button>
+      </div>
+      <div class="ent-b">
+        <textarea class="ent-sum" placeholder="概述">${esc(e.summary||"")}</textarea>
+        <div class="facts"></div>
+        <div class="row">
+          <button class="btn sm addFact">＋ 事实</button>
+          <button class="btn sm toggleCore">${e.core?"取消核心":"设为核心"}</button>
+          <button class="btn sm saveEnt">保存</button>
+        </div>
+      </div>`;
+    d.querySelector(".ent-h").onclick = ev => {
+      if (ev.target.classList.contains("x")) return;
+      d.classList.toggle("open");
+    };
+    d.querySelector(".x").onclick = async ev => {
+      ev.stopPropagation();
+      if(!confirm(`删除记忆「${e.name}」？`)) return;
+      await api(`/api/projects/${state.pid}/entities`, "POST", {op:"delete", entity:{id:e.id}});
+      await refreshEntities();
+    };
+    const factsBox = d.querySelector(".facts");
+    const renderFacts = ()=>{
+      factsBox.innerHTML = "";
+      (e.facts||[]).forEach((f,i)=>{
+        const fd = document.createElement("div");
+        fd.className = "fact";
+        fd.innerHTML = `${esc(f)}<button class="fx" title="删除">✕</button>`;
+        fd.querySelector(".fx").onclick = async ()=>{
+          e.facts.splice(i,1);
+          await api(`/api/projects/${state.pid}/entities`, "POST", {op:"update", entity:{id:e.id, facts:e.facts, summary:e.summary}});
+          await refreshEntities();
+        };
+        factsBox.appendChild(fd);
+      });
+    };
+    renderFacts();
+    d.querySelector(".addFact").onclick = ()=>{
+      const f = prompt("新事实："); if(!f) return;
+      e.facts = e.facts||[]; e.facts.push(f.trim());
+      renderFacts();
+    };
+    d.querySelector(".toggleCore").onclick = ()=>{ e.core = !e.core; renderEntities(); };
+    d.querySelector(".saveEnt").onclick = async ()=>{
+      e.summary = d.querySelector(".ent-sum").value;
+      await api(`/api/projects/${state.pid}/entities`, "POST", {op:"update", entity:e});
+      await refreshEntities(); toast("已保存");
+    };
+    el.appendChild(d);
+  }
+}
+async function refreshEntities(){
+  const d = await api(`/api/projects/${state.pid}/sessions/${state.sid}`);
+  state.entities = d.entities; renderEntities();
+}
+
+/* ---------------- 摘要 ---------------- */
+function renderSummaryStat(){
+  const s = state.session || {};
+  const total = (s.messages||[]).length;
+  $("#summaryBox").value = s.summary || "";
+  $("#sumStat").innerHTML =
+    `消息总数：${total}<br>已压缩进摘要：${s.covered||0} 条<br>保留在上下文窗口：${total-(s.covered||0)} 条<br>` +
+    `摘要长度：${(s.summary||"").length} 字<br>待整理：${s.pending_extract ? "是（下轮自动补抽）" : "否"}`;
+}
+
+/* ---------------- 事件 ---------------- */
+$("#send").onclick = send;
+$("#input").addEventListener("keydown", e=>{
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
+});
+$("#input").addEventListener("input", function(){
+  this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 220) + "px";
+});
+$("#newProj").onclick = async ()=>{
+  const name = prompt("作品名称：", "未命名小说"); if(!name) return;
+  const d = await api("/api/projects", "POST", {name});
+  await loadState(); await selectProject(d.project.id);
+};
+$("#newSess").onclick = newSession;
+$("#modeChat").onclick = ()=>{ state.mode="chat"; $("#modeChat").classList.add("on"); $("#modeWrite").classList.remove("on"); };
+$("#modeWrite").onclick = ()=>{ state.mode="write"; $("#modeWrite").classList.add("on"); $("#modeChat").classList.remove("on"); };
+$("#exportBtn").onclick = ()=>{
+  if(!state.pid||!state.sid) return;
+  window.open(`/api/projects/${state.pid}/export/${state.sid}`, "_blank");
+};
+$("#saveSettings").onclick = saveSettings;
+$("#saveSummary").onclick = async ()=>{
+  await api(`/api/projects/${state.pid}/sessions/${state.sid}`, "PUT", {summary:$("#summaryBox").value});
+  state.session.summary = $("#summaryBox").value;
+  renderSummaryStat(); toast("摘要已保存");
+};
+$("#clearSummary").onclick = async ()=>{
+  if(!confirm("清空记忆摘要？")) return;
+  await api(`/api/projects/${state.pid}/sessions/${state.sid}`, "PUT", {summary:"", covered:0});
+  state.session.summary=""; state.session.covered=0;
+  renderSummaryStat(); toast("已清空");
+};
+$("#runMaint").onclick = async ()=>{
+  if(!state.pid||!state.sid) return;
+  toast("正在整理记忆…");
+  try{
+    const d = await api(`/api/projects/${state.pid}/sessions/${state.sid}/maintenance`, "POST",
+      {provider:$("#provider").value});
+    const bits = [];
+    if (d.summary) bits.push("摘要已更新");
+    if (d.extract) bits.push(`+${d.extract.created} 实体 / +${d.extract.facts} 事实`);
+    if (d.summary_error) bits.push("摘要失败: "+d.summary_error);
+    if (d.extract_error) bits.push("抽取失败: "+d.extract_error);
+    toast(bits.join("，") || "无新内容");
+    const dd = await api(`/api/projects/${state.pid}/sessions/${state.sid}`);
+    state.entities = dd.entities; state.session = dd.session;
+    renderEntities(); renderSummaryStat();
+  }catch(e){ toast(e.message, true); }
+};
+$$(".tabs button").forEach(b=>{
+  b.onclick = ()=>{
+    $$(".tabs button").forEach(x=>x.classList.remove("on"));
+    $$(".tab-pane").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    $("#tab-"+b.dataset.tab).classList.add("on");
+  };
+});
+// 模型切换
+$("#provider").onchange = async ()=>{
+  state.provider = $("#provider").value;
+  try{
+    toast("正在测试连接…");
+    const d = await api("/api/providers/test", "POST", {provider:state.provider});
+    toast(d.ok ? `连接正常：${d.reply}` : ("连接失败：" + d.error), !d.ok);
+  }catch(e){ toast(e.message, true); }
+};
+// 手动添加实体
+$("#addEnt").onclick = ()=>{ $("#entModal").classList.add("on"); };
+$("#entCancel").onclick = ()=>{ $("#entModal").classList.remove("on"); };
+$("#entSave").onclick = async ()=>{
+  const name = $("#e_name").value.trim();
+  if(!name){ toast("请填写名称", true); return; }
+  const facts = $("#e_facts").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const aliases = $("#e_alias").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+  try{
+    await api(`/api/projects/${state.pid}/entities`, "POST", {op:"add", entity:{
+      type:$("#e_type").value, name, aliases, summary:$("#e_sum").value.trim(),
+      core:$("#e_core").checked, facts
+    }});
+    $("#entModal").classList.remove("on");
+    ["#e_name","#e_alias","#e_sum","#e_facts"].forEach(s=>$(s).value="");
+    $("#e_core").checked = false;
+    await refreshEntities(); toast("已添加");
+  }catch(e){ toast(e.message, true); }
+};
+
+function renderAll(){
+  renderProjects(); renderSessions(); renderMsgs(); renderEntities();
+  renderSummaryStat(); fillSettings();
+  $("#tokInfo").textContent = state.session ? `上下文约 ${estimateTokens()} tokens` : "";
+}
+
+loadState().catch(e=>toast(e.message, true));
+</script>
+</body>
+</html>
