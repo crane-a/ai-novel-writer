@@ -18,7 +18,7 @@
 ## 快速开始
 
 ```powershell
-cd D:\oc-写作      # 换成你本地的目录
+cd "D:\ProgramData\program\github\oc写作"      # 换成你本地的目录
 python run.py
 ```
 
@@ -63,7 +63,7 @@ python run.py
 
 ## 数据存储
 
-所有数据在 `D:\oc-写作\data\projects\<作品ID>\`：
+所有数据在 `D:\ProgramData\program\github\oc写作\data\projects\<作品ID>\`：
 
 - `project.json` — 作品设定
 - `sessions\<对话ID>.json` — 消息、记忆摘要、压缩进度
@@ -74,7 +74,7 @@ python run.py
 ## 目录结构
 
 ```
-D:\oc-写作\
+D:\ProgramData\program\github\oc写作\
 ├── run.py              # 启动入口
 ├── config.json         # 模型服务与参数配置
 ├── app\
